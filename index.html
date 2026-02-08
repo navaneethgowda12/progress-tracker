@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Daily Progress Tracker</title>
+    
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">  <!-- ADD THIS LINE -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Progress Tracker">
+    <meta name="theme-color" content="#2c3e50">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --light: #ecf0f1;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --note-yellow: #fef9c3;
+            --note-blue: #dbeafe;
+            --note-green: #d1fae5;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 15px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Install Prompt */
+        .install-prompt {
+            position: fixed;
+            bottom: 20px;
+            left: 15px;
+            right: 15px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            z-index: 1001;
+            display: none;
+            border: 2px solid var(--accent);
+        }
+        
+        .install-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .close-install {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #999;
+            cursor: pointer;
+            line-height: 1;
+            padding: 5px;
+        }
+
+        /* Responsive Header */
+        header {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .header-left h1 {
+            color: var(--primary);
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .header-left p {
+            color: var(--secondary);
+            font-size: 0.95rem;
+        }
+
+        .current-date {
+            background-color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            font-weight: 600;
+            color: var(--primary);
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        /* Mobile-first grid */
+        .main-dashboard {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        /* All Cards */
+        .progress-card, .goals-card, .task-card, .weekly-card, .notes-card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .card-title i {
+            color: var(--accent);
+        }
+
+        /* Progress Ring */
+        .progress-ring {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px 0;
+        }
+
+        .ring-container {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin-bottom: 15px;
+        }
+
+        .progress-ring-circle {
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .progress-percent {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .progress-label {
+            font-size: 0.9rem;
+            color: var(--secondary);
+        }
+
+        .streak-info {
+            text-align: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .streak-count {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        /* Goals */
+        .goal-item {
+            margin-bottom: 20px;
+        }
+
+        .goal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .goal-name {
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 0.95rem;
+        }
+
+        .goal-progress {
+            font-weight: 600;
+            color: var(--accent);
+            font-size: 0.95rem;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--accent);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        /* Task Management */
+        .add-task-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-input {
+            flex: 1;
+            padding: 14px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border 0.3s;
+            width: 100%;
+        }
+
+        .task-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .btn {
+            padding: 14px 20px;
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 1rem;
+            text-align: center;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .btn-add {
+            background-color: var(--success);
+        }
+
+        .btn-add:hover {
+            background-color: #27ae60;
+        }
+
+        .task-filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 16px;
+            background-color: #f1f5f9;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            flex: 1;
+            min-width: 70px;
+        }
+
+        .filter-btn.active {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .task-list {
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent);
+            transition: transform 0.2s;
+        }
+
+        .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            margin-right: 15px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--primary);
+            font-size: 1rem;
+        }
+
+        .task-schedule {
+            font-size: 0.85rem;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .task-action-btn {
+            background: none;
+            border: none;
+            color: var(--secondary);
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: color 0.3s;
+            padding: 5px;
+        }
+
+        .task-action-btn.edit:hover {
+            color: var(--accent);
+        }
+
+        .task-action-btn.delete:hover {
+            color: var(--danger);
+        }
+
+        /* Weekly Chart - Mobile First */
+        .week-days {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .day-column {
+            background-color: #f8fafc;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 180px;
+        }
+
+        .day-header {
+            text-align: center;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 1rem;
+        }
+
+        .today {
+            background-color: rgba(52, 152, 219, 0.1);
+            border: 2px solid var(--accent);
+        }
+
+        .day-tasks {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .day-task {
+            background-color: white;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            border-left: 3px solid var(--success);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Notes */
+        .notes-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .sticky-note {
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 150px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .sticky-note:hover {
+            transform: rotate(1deg);
+        }
+
+        .note-yellow {
+            background-color: var(--note-yellow);
+        }
+
+        .note-blue {
+            background-color: var(--note-blue);
+        }
+
+        .note-green {
+            background-color: var(--note-green);
+        }
+
+        .note-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .note-date {
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        .note-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .note-action-btn {
+            background: none;
+            border: none;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: #666;
+            transition: color 0.3s;
+            padding: 5px;
+        }
+
+        .note-action-btn:hover {
+            color: var(--primary);
+        }
+
+        .note-content {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            min-height: 80px;
+            outline: none;
+        }
+
+        .add-note-btn {
+            background-color: var(--note-yellow);
+            color: #333;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .add-note-btn:hover {
+            background-color: #fde047;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: var(--secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid #ddd;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: var(--secondary);
+            font-style: italic;
+        }
+
+        /* Responsive Design */
+        @media (min-width: 768px) {
+            .main-dashboard {
+                grid-template-columns: 1fr 2fr;
+            }
+            
+            .right-column {
+                grid-column: 1 / span 2;
+            }
+            
+            .add-task-form {
+                flex-direction: row;
+            }
+            
+            .btn {
+                width: auto;
+            }
+            
+            header {
+                flex-direction: row;
+                align-items: center;
+            }
+            
+            .header-left h1 {
+                font-size: 2.2rem;
+            }
+            
+            .week-days {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .notes-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .main-dashboard {
+                grid-template-columns: 1fr 2fr 1fr;
+            }
+            
+            .right-column {
+                grid-column: auto;
+            }
+            
+            .week-days {
+                grid-template-columns: repeat(7, 1fr);
+            }
+            
+            .notes-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .week-days {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-top {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .current-date {
+                width: 100%;
+            }
+            
+            .ring-container {
+                width: 140px;
+                height: 140px;
+            }
+            
+            .progress-percent {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- PWA Install Prompt -->
+    <div class="install-prompt" id="installPrompt">
+        <div class="install-header">
+            <h3>📱 Install Progress Tracker</h3>
+            <button class="close-install" id="closeInstall">×</button>
+        </div>
+        <p>Add to home screen for app-like experience and offline access!</p>
+        <p style="font-size: 0.9rem; color: #666; margin-top: 10px;">
+            <i class="fas fa-info-circle"></i> Tap Share → "Add to Home Screen"
+        </p>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <div class="header-left">
+                    <h1><i class="fas fa-chart-line"></i> Daily Progress Tracker</h1>
+                    <p>Track your daily tasks, weekly goals, and progress streaks</p>
+                </div>
+                <div class="current-date" id="currentDate">Loading date...</div>
+            </div>
+        </header>
+
+        <div class="main-dashboard">
+            <!-- Left Column - Progress & Goals -->
+            <div class="left-column">
+                <div class="progress-card">
+                    <div class="card-title">
+                        <i class="fas fa-chart-pie"></i>
+                        <h2>Progress Overview</h2>
+                    </div>
+                    <div class="progress-ring">
+                        <div class="ring-container">
+                            <svg width="160" height="160" viewBox="0 0 160 160">
+                                <circle cx="80" cy="80" r="70" stroke="#e0e0e0" stroke-width="10" fill="none"/>
+                                <circle id="progressCircle" class="progress-ring-circle" cx="80" cy="80" r="70" stroke="#3498db" stroke-width="10" fill="none" stroke-dasharray="439.6" stroke-dashoffset="439.6"/>
+                            </svg>
+                            <div class="progress-text">
+                                <div class="progress-percent" id="progressPercent">0%</div>
+                                <div class="progress-label">Today's Progress</div>
+                            </div>
+                        </div>
+                        <div class="streak-info">
+                            <div>Current Streak</div>
+                            <div class="streak-count" id="streakCount">0 days</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="goals-card">
+                    <div class="card-title">
+                        <i class="fas fa-trophy"></i>
+                        <h2>Consistency Goals</h2>
+                    </div>
+                    <div class="goal-item">
+                        <div class="goal-header">
+                            <span class="goal-name">10-Day Streak</span>
+                            <span class="goal-progress" id="goal10">0/10</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="goal10Bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="goal-item">
+                        <div class="goal-header">
+                            <span class="goal-name">30-Day Streak</span>
+                            <span class="goal-progress" id="goal30">0/30</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="goal30Bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="goal-item">
+                        <div class="goal-header">
+                            <span class="goal-name">50-Day Streak</span>
+                            <span class="goal-progress" id="goal50">0/50</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="goal50Bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="goal-item">
+                        <div class="goal-header">
+                            <span class="goal-name">100-Day Streak</span>
+                            <span class="goal-progress" id="goal100">0/100</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="goal100Bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Column - Tasks & Weekly Chart -->
+            <div class="center-column">
+                <div class="task-card">
+                    <div class="card-title">
+                        <i class="fas fa-tasks"></i>
+                        <h2>Task Management</h2>
+                    </div>
+                    
+                    <div class="add-task-form">
+                        <input type="text" id="taskInput" class="task-input" placeholder="Add a new task (e.g., Morning Gym 6-8 AM)">
+                        <button id="addTaskBtn" class="btn btn-add">
+                            <i class="fas fa-plus"></i> Add Task
+                        </button>
+                    </div>
+                    
+                    <div class="task-filters">
+                        <button class="filter-btn active" data-filter="all">All Tasks</button>
+                        <button class="filter-btn" data-filter="daily">Daily</button>
+                        <button class="filter-btn" data-filter="weekly">Weekly</button>
+                    </div>
+                    
+                    <div class="task-list" id="taskList">
+                        <div class="empty-state">No tasks yet. Add your first task above!</div>
+                    </div>
+                </div>
+
+                <div class="weekly-card">
+                    <div class="card-title">
+                        <i class="fas fa-calendar-alt"></i>
+                        <h2>Weekly Schedule</h2>
+                    </div>
+                    <p style="color: var(--secondary); margin-bottom: 15px; font-size: 0.9rem;">
+                        Drag tasks to days or click to edit. Schedule persists week-to-week.
+                    </p>
+                    
+                    <div class="week-days" id="weekDays">
+                        <!-- Week days will be generated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Notes -->
+            <div class="right-column">
+                <div class="notes-card">
+                    <div class="card-title">
+                        <i class="fas fa-sticky-note"></i>
+                        <h2>Sticky Notes</h2>
+                    </div>
+                    
+                    <div class="notes-container" id="notesContainer">
+                        <!-- Notes will be loaded here -->
+                    </div>
+                    
+                    <button id="addNoteBtn" class="btn add-note-btn">
+                        <i class="fas fa-plus"></i> Add New Note
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Daily Progress Tracker PWA • Data saved locally • Works offline</p>
+        </footer>
+    </div>
+
+    <!-- Task Edit Modal -->
+    <div id="taskModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; overflow-y: auto;">
+        <div style="background-color: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+            <h2 style="margin-bottom: 20px; color: var(--primary);">Edit Task</h2>
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Task Name</label>
+                <input type="text" id="editTaskName" class="task-input" style="width: 100%;">
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Schedule Type</label>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <label style="display: flex; align-items: center; gap: 8px;">
+                        <input type="radio" name="scheduleType" value="daily" checked> Daily
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px;">
+                        <input type="radio" name="scheduleType" value="weekly"> Weekly (select days)
+                    </label>
+                </div>
+            </div>
+            <div id="weeklyDaysSelection" style="display: none; margin-bottom: 25px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Select Days</label>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;" id="dayCheckboxes">
+                    <!-- Day checkboxes will be added here -->
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button id="cancelEditBtn" class="btn" style="background-color: #95a5a6;">Cancel</button>
+                <button id="saveTaskBtn" class="btn">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Single, clean JavaScript file -->
+    <script>
+        // ==================== PWA SETUP ====================
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered');
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+        
+        // Show install prompt for iOS
+        window.addEventListener('load', () => {
+            if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+                setTimeout(() => {
+                    if (!localStorage.getItem('installPromptShown')) {
+                        document.getElementById('installPrompt').style.display = 'block';
+                    }
+                }, 3000);
+            }
+        });
+        
+        // Close install prompt
+        document.getElementById('closeInstall').addEventListener('click', () => {
+            document.getElementById('installPrompt').style.display = 'none';
+            localStorage.setItem('installPromptShown', 'true');
+        });
+        
+        // ==================== APP LOGIC ====================
+        // Data structure
+        let tasks = [];
+        let notes = [];
+        let progress = {
+            streak: 0,
+            lastCompletionDate: null,
+            completedTasks: {},
+            goals: { 10: false, 30: false, 50: false, 100: false }
+        };
+
+        // DOM elements
+        const taskInput = document.getElementById('taskInput');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const taskList = document.getElementById('taskList');
+        const weekDaysContainer = document.getElementById('weekDays');
+        const notesContainer = document.getElementById('notesContainer');
+        const addNoteBtn = document.getElementById('addNoteBtn');
+        const progressCircle = document.getElementById('progressCircle');
+        const progressPercent = document.getElementById('progressPercent');
+        const streakCount = document.getElementById('streakCount');
+        const currentDateElement = document.getElementById('currentDate');
+        
+        // Days of the week
+        const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const dayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            updateDate();
+            renderTasks();
+            renderWeekSchedule();
+            renderNotes();
+            updateProgress();
+            
+            // Event listeners
+            addTaskBtn.addEventListener('click', addTask);
+            taskInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addTask();
+            });
+            
+            addNoteBtn.addEventListener('click', addNote);
+            
+            // Filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    renderTasks(this.getAttribute('data-filter'));
+                });
+            });
+            
+            // Modal buttons
+            document.getElementById('cancelEditBtn').addEventListener('click', closeModal);
+            document.getElementById('saveTaskBtn').addEventListener('click', saveTaskEdit);
+            
+            // Schedule type radio buttons
+            document.querySelectorAll('input[name="scheduleType"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    document.getElementById('weeklyDaysSelection').style.display = 
+                        this.value === 'weekly' ? 'block' : 'none';
+                });
+            });
+            
+            // Initialize day checkboxes
+            initDayCheckboxes();
+            
+            // Auto-save every 30 seconds
+            setInterval(saveData, 30000);
+        });
+        
+        // Update current date
+        function updateDate() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            currentDateElement.textContent = dateStr;
+        }
+        
+        // Load data from localStorage
+        function loadData() {
+            // Load tasks
+            const savedTasks = localStorage.getItem('dailyProgressTasks');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+            }
+            
+            // Load notes
+            const savedNotes = localStorage.getItem('dailyProgressNotes');
+            if (savedNotes) {
+                notes = JSON.parse(savedNotes);
+            }
+            
+            // Load progress
+            const savedProgress = localStorage.getItem('dailyProgressData');
+            if (savedProgress) {
+                const parsedProgress = JSON.parse(savedProgress);
+                // Only update if we have saved progress
+                if (parsedProgress.lastCompletionDate) {
+                    progress = parsedProgress;
+                    updateStreak(); // Recalculate streak based on saved data
+                }
+            }
+        }
+        
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('dailyProgressTasks', JSON.stringify(tasks));
+            localStorage.setItem('dailyProgressNotes', JSON.stringify(notes));
+            localStorage.setItem('dailyProgressData', JSON.stringify(progress));
+        }
+        
+        // Add a new task
+        function addTask() {
+            const taskName = taskInput.value.trim();
+            if (!taskName) return;
+            
+            const newTask = {
+                id: Date.now(),
+                name: taskName,
+                scheduleType: 'daily', // default
+                weeklyDays: [], // empty for daily tasks
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            tasks.push(newTask);
+            taskInput.value = '';
+            renderTasks();
+            saveData();
+        }
+        
+        // Render tasks based on filter
+        function renderTasks(filter = 'all') {
+            if (tasks.length === 0) {
+                taskList.innerHTML = '<div class="empty-state">No tasks yet. Add your first task above!</div>';
+                return;
+            }
+            
+            let filteredTasks = tasks;
+            
+            if (filter === 'daily') {
+                filteredTasks = tasks.filter(task => task.scheduleType === 'daily');
+            } else if (filter === 'weekly') {
+                filteredTasks = tasks.filter(task => task.scheduleType === 'weekly');
+            }
+            
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = `<div class="empty-state">No ${filter} tasks found.</div>`;
+                return;
+            }
+            
+            taskList.innerHTML = '';
+            
+            filteredTasks.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-item';
+                taskElement.setAttribute('data-id', task.id);
+                taskElement.draggable = true;
+                
+                // Determine schedule text
+                let scheduleText = '';
+                if (task.scheduleType === 'daily') {
+                    scheduleText = '<i class="fas fa-calendar-day"></i> Daily';
+                } else {
+                    const dayNames = task.weeklyDays.map(dayIndex => dayShort[dayIndex]).join(', ');
+                    scheduleText = `<i class="fas fa-calendar-week"></i> ${dayNames}`;
+                }
+                
+                taskElement.innerHTML = `
+                    <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''}>
+                    <div class="task-content">
+                        <div class="task-name">${task.name}</div>
+                        <div class="task-schedule">${scheduleText}</div>
+                    </div>
+                    <div class="task-actions">
+                        <button class="task-action-btn edit" title="Edit Task">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="task-action-btn delete" title="Delete Task">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                
+                // Add event listeners
+                const checkbox = taskElement.querySelector('.task-checkbox');
+                checkbox.addEventListener('change', () => toggleTaskComplete(task.id));
+                
+                const editBtn = taskElement.querySelector('.edit');
+                editBtn.addEventListener('click', () => openEditModal(task.id));
+                
+                const deleteBtn = taskElement.querySelector('.delete');
+                deleteBtn.addEventListener('click', () => deleteTask(task.id));
+                
+                // Drag events for weekly schedule
+                taskElement.addEventListener('dragstart', handleDragStart);
+                
+                taskList.appendChild(taskElement);
+            });
+        }
+        
+        // Toggle task completion
+        function toggleTaskComplete(taskId) {
+            const taskIndex = tasks.findIndex(t => t.id === taskId);
+            if (taskIndex === -1) return;
+            
+            tasks[taskIndex].completed = !tasks[taskIndex].completed;
+            
+            // Update progress tracking
+            updateTaskCompletion(taskId, tasks[taskIndex].completed);
+            
+            saveData();
+            updateProgress();
+        }
+        
+        // Update task completion in progress data
+        function updateTaskCompletion(taskId, completed) {
+            const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+            
+            if (!progress.completedTasks[today]) {
+                progress.completedTasks[today] = [];
+            }
+            
+            if (completed) {
+                // Add to completed tasks if not already there
+                if (!progress.completedTasks[today].includes(taskId)) {
+                    progress.completedTasks[today].push(taskId);
+                }
+            } else {
+                // Remove from completed tasks
+                progress.completedTasks[today] = progress.completedTasks[today].filter(id => id !== taskId);
+            }
+            
+            // Update last completion date if tasks were completed today
+            if (progress.completedTasks[today].length > 0) {
+                progress.lastCompletionDate = today;
+            }
+            
+            updateStreak();
+        }
+        
+        // Update streak calculation
+        function updateStreak() {
+            if (!progress.lastCompletionDate) {
+                progress.streak = 0;
+                return;
+            }
+            
+            const lastDate = new Date(progress.lastCompletionDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            // If last completion was today or yesterday, continue streak
+            const diffTime = today - lastDate;
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 0) {
+                // Completed today, streak continues
+                // Check if streak was broken before (more than 1 day gap)
+                if (progress.streak === 0) {
+                    progress.streak = 1;
+                }
+            } else if (diffDays === 1) {
+                // Completed yesterday, streak continues
+                progress.streak++;
+            } else if (diffDays > 1) {
+                // Streak broken
+                progress.streak = 1;
+            }
+            
+            // Update goals
+            updateGoals();
+        }
+        
+        // Update goal progress
+        function updateGoals() {
+            const streak = progress.streak;
+            
+            // Update goal displays
+            document.getElementById('goal10').textContent = `${Math.min(streak, 10)}/10`;
+            document.getElementById('goal10Bar').style.width = `${Math.min(streak, 10) * 10}%`;
+            
+            document.getElementById('goal30').textContent = `${Math.min(streak, 30)}/30`;
+            document.getElementById('goal30Bar').style.width = `${Math.min(streak, 30) / 30 * 100}%`;
+            
+            document.getElementById('goal50').textContent = `${Math.min(streak, 50)}/50`;
+            document.getElementById('goal50Bar').style.width = `${Math.min(streak, 50) / 50 * 100}%`;
+            
+            document.getElementById('goal100').textContent = `${Math.min(streak, 100)}/100`;
+            document.getElementById('goal100Bar').style.width = `${Math.min(streak, 100)}%`;
+            
+            // Update goal completion status
+            progress.goals[10] = streak >= 10;
+            progress.goals[30] = streak >= 30;
+            progress.goals[50] = streak >= 50;
+            progress.goals[100] = streak >= 100;
+        }
+        
+        // Delete a task
+        function deleteTask(taskId) {
+            if (confirm('Are you sure you want to delete this task?')) {
+                tasks = tasks.filter(task => task.id !== taskId);
+                renderTasks();
+                renderWeekSchedule();
+                saveData();
+            }
+        }
+        
+        // Open edit modal
+        function openEditModal(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            
+            document.getElementById('editTaskName').value = task.name;
+            
+            // Set schedule type
+            document.querySelector(`input[name="scheduleType"][value="${task.scheduleType}"]`).checked = true;
+            
+            // Show/hide weekly days selection
+            document.getElementById('weeklyDaysSelection').style.display = 
+                task.scheduleType === 'weekly' ? 'block' : 'none';
+            
+            // Set day checkboxes
+            document.querySelectorAll('.day-checkbox').forEach(cb => {
+                cb.checked = task.weeklyDays.includes(parseInt(cb.value));
+            });
+            
+            // Store task ID in modal for saving
+            document.getElementById('taskModal').setAttribute('data-edit-id', taskId);
+            
+            // Show modal
+            document.getElementById('taskModal').style.display = 'flex';
+        }
+        
+        // Close modal
+        function closeModal() {
+            document.getElementById('taskModal').style.display = 'none';
+        }
+        
+        // Save task edit
+        function saveTaskEdit() {
+            const taskId = parseInt(document.getElementById('taskModal').getAttribute('data-edit-id'));
+            const taskIndex = tasks.findIndex(t => t.id === taskId);
+            
+            if (taskIndex === -1) return;
+            
+            // Update task
+            tasks[taskIndex].name = document.getElementById('editTaskName').value.trim();
+            tasks[taskIndex].scheduleType = document.querySelector('input[name="scheduleType"]:checked').value;
+            
+            if (tasks[taskIndex].scheduleType === 'weekly') {
+                const checkedDays = [];
+                document.querySelectorAll('.day-checkbox:checked').forEach(cb => {
+                    checkedDays.push(parseInt(cb.value));
+                });
+                tasks[taskIndex].weeklyDays = checkedDays;
+            } else {
+                tasks[taskIndex].weeklyDays = [];
+            }
+            
+            closeModal();
+            renderTasks();
+            renderWeekSchedule();
+            saveData();
+        }
+        
+        // Initialize day checkboxes
+        function initDayCheckboxes() {
+            const container = document.getElementById('dayCheckboxes');
+            container.innerHTML = '';
+            
+            daysOfWeek.forEach((day, index) => {
+                const label = document.createElement('label');
+                label.style.display = 'flex';
+                label.style.alignItems = 'center';
+                label.style.gap = '5px';
+                label.style.marginRight = '10px';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'day-checkbox';
+                checkbox.value = index;
+                
+                label.appendChild(checkbox);
+                label.appendChild(document.createTextNode(dayShort[index]));
+                
+                container.appendChild(label);
+            });
+        }
+        
+        // Render weekly schedule
+        function renderWeekSchedule() {
+            weekDaysContainer.innerHTML = '';
+            const today = new Date().getDay();
+            
+            daysOfWeek.forEach((day, index) => {
+                const dayColumn = document.createElement('div');
+                dayColumn.className = `day-column ${index === today ? 'today' : ''}`;
+                dayColumn.setAttribute('data-day', index);
+                
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.textContent = day;
+                
+                const dayTasksContainer = document.createElement('div');
+                dayTasksContainer.className = 'day-tasks';
+                dayTasksContainer.setAttribute('data-day', index);
+                
+                // Allow drop for drag and drop
+                dayTasksContainer.addEventListener('dragover', handleDragOver);
+                dayTasksContainer.addEventListener('drop', handleDrop);
+                
+                // Find tasks for this day
+                const dayTasks = tasks.filter(task => {
+                    if (task.scheduleType === 'daily') return true;
+                    if (task.scheduleType === 'weekly') return task.weeklyDays.includes(index);
+                    return false;
+                });
+                
+                if (dayTasks.length === 0) {
+                    dayTasksContainer.innerHTML = '<div style="color: #999; font-style: italic; font-size: 0.85rem; text-align: center; padding: 10px;">No tasks scheduled</div>';
+                } else {
+                    dayTasks.forEach(task => {
+                        const taskElement = document.createElement('div');
+                        taskElement.className = 'day-task';
+                        taskElement.setAttribute('data-task-id', task.id);
+                        taskElement.draggable = true;
+                        taskElement.textContent = task.name;
+                        
+                        taskElement.addEventListener('dragstart', handleDragStart);
+                        
+                        dayTasksContainer.appendChild(taskElement);
+                    });
+                }
+                
+                dayColumn.appendChild(dayHeader);
+                dayColumn.appendChild(dayTasksContainer);
+                weekDaysContainer.appendChild(dayColumn);
+            });
+        }
+        
+        // Drag and drop functions
+        let draggedTaskId = null;
+        
+        function handleDragStart(e) {
+            draggedTaskId = parseInt(e.target.getAttribute('data-task-id') || e.target.closest('.task-item').getAttribute('data-id'));
+            e.dataTransfer.setData('text/plain', draggedTaskId);
+        }
+        
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.style.backgroundColor = 'rgba(52, 152, 219, 0.1)';
+        }
+        
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.style.backgroundColor = '';
+            
+            const dayIndex = parseInt(e.currentTarget.getAttribute('data-day'));
+            const taskIndex = tasks.findIndex(t => t.id === draggedTaskId);
+            
+            if (taskIndex !== -1) {
+                // Change task to weekly schedule with this day
+                tasks[taskIndex].scheduleType = 'weekly';
+                
+                // If the task already has weekly days, add this day if not already there
+                if (!tasks[taskIndex].weeklyDays.includes(dayIndex)) {
+                    tasks[taskIndex].weeklyDays.push(dayIndex);
+                }
+                
+                renderTasks();
+                renderWeekSchedule();
+                saveData();
+            }
+            
+            draggedTaskId = null;
+        }
+        
+        // Update progress display
+        function updateProgress() {
+            const today = new Date().toISOString().split('T')[0];
+            const completedToday = progress.completedTasks[today] ? progress.completedTasks[today].length : 0;
+            
+            // Calculate tasks for today
+            const todayIndex = new Date().getDay();
+            const tasksForToday = tasks.filter(task => {
+                if (task.scheduleType === 'daily') return true;
+                if (task.scheduleType === 'weekly') return task.weeklyDays.includes(todayIndex);
+                return false;
+            });
+            
+            const totalTasksToday = tasksForToday.length;
+            const percent = totalTasksToday > 0 ? Math.round((completedToday / totalTasksToday) * 100) : 0;
+            
+            // Update progress circle
+            const circumference = 2 * Math.PI * 70;
+            const offset = circumference - (percent / 100) * circumference;
+            progressCircle.style.strokeDashoffset = offset;
+            
+            // Update percentage text
+            progressPercent.textContent = `${percent}%`;
+            
+            // Update streak
+            streakCount.textContent = `${progress.streak} day${progress.streak !== 1 ? 's' : ''}`;
+            
+            // Update goals
+            updateGoals();
+        }
+        
+        // Add a new note
+        function addNote() {
+            const newNote = {
+                id: Date.now(),
+                content: 'Click to edit this note...',
+                color: 'note-yellow',
+                date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                top: Math.random() * 100,
+                left: Math.random() * 100
+            };
+            
+            notes.push(newNote);
+            renderNotes();
+            saveData();
+        }
+        
+        // Render notes
+        function renderNotes() {
+            if (notes.length === 0) {
+                notesContainer.innerHTML = '<div class="empty-state">No notes yet. Add your first note!</div>';
+                return;
+            }
+            
+            notesContainer.innerHTML = '';
+            
+            notes.forEach(note => {
+                const noteElement = document.createElement('div');
+                noteElement.className = `sticky-note ${note.color}`;
+                noteElement.setAttribute('data-id', note.id);
+                
+                noteElement.innerHTML = `
+                    <div class="note-header">
+                        <div class="note-date">${note.date}</div>
+                        <div class="note-actions">
+                            <button class="note-action-btn color-change" title="Change Color">
+                                <i class="fas fa-palette"></i>
+                            </button>
+                            <button class="note-action-btn delete-note" title="Delete Note">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="note-content" contenteditable="true">${note.content}</div>
+                `;
+                
+                // Add event listeners
+                const contentEditable = noteElement.querySelector('.note-content');
+                contentEditable.addEventListener('blur', () => {
+                    note.content = contentEditable.textContent;
+                    saveData();
+                });
+                
+                const colorBtn = noteElement.querySelector('.color-change');
+                colorBtn.addEventListener('click', () => changeNoteColor(note.id));
+                
+                const deleteBtn = noteElement.querySelector('.delete-note');
+                deleteBtn.addEventListener('click', () => deleteNote(note.id));
+                
+                notesContainer.appendChild(noteElement);
+            });
+        }
+        
+        // Change note color
+        function changeNoteColor(noteId) {
+            const noteIndex = notes.findIndex(n => n.id === noteId);
+            if (noteIndex === -1) return;
+            
+            const colors = ['note-yellow', 'note-blue', 'note-green'];
+            const currentColor = notes[noteIndex].color;
+            const currentIndex = colors.indexOf(currentColor);
+            const nextIndex = (currentIndex + 1) % colors.length;
+            
+            notes[noteIndex].color = colors[nextIndex];
+            renderNotes();
+            saveData();
+        }
+        
+        // Delete a note
+        function deleteNote(noteId) {
+            if (confirm('Delete this note?')) {
+                notes = notes.filter(note => note.id !== noteId);
+                renderNotes();
+                saveData();
+            }
+        }
+        
+        // Initialize with sample data if empty
+        if (localStorage.getItem('dailyProgressTasks') === null) {
+            tasks = [
+                { id: 1, name: "Morning Exercise (6-7 AM)", scheduleType: "daily", weeklyDays: [], completed: false, createdAt: "2023-01-01" },
+                { id: 2, name: "Read 30 pages", scheduleType: "daily", weeklyDays: [], completed: false, createdAt: "2023-01-01" },
+                { id: 3, name: "Gym Workout", scheduleType: "weekly", weeklyDays: [1, 3, 5], completed: false, createdAt: "2023-01-01" },
+                { id: 4, name: "Weekly Planning Session", scheduleType: "weekly", weeklyDays: [0], completed: false, createdAt: "2023-01-01" }
+            ];
+            
+            notes = [
+                { id: 1, content: "Remember to drink 8 glasses of water daily!", color: "note-blue", date: "Today" },
+                { id: 2, content: "Weekend project: Organize workspace", color: "note-yellow", date: "This week" },
+                { id: 3, content: "Reach out to John about the collaboration", color: "note-green", date: "Soon" }
+            ];
+            
+            saveData();
+            renderTasks();
+            renderNotes();
+        }
+    </script>
+</body>
+</html>
